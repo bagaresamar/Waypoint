@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wayget — Steady the ship during every incident</title>
+<style>
+
+  :root{
+    --ink: #000000;
+    --ink-2: #0B0B0B;
+    --parchment: #EDE6D6;
+    --parchment-dim: #B9B2A0;
+    --brass: #C9963C;
+    --brass-dim: #8a6d34;
+    --coral: #E85D4E;
+    --steel: #5B6B7C;
+    --line: rgba(237,230,214,0.12);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--ink);
+    color:var(--parchment);
+    font-family:Calibri, sans-serif;
+    line-height:1.5;
+    overflow-x:hidden;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important; transition:none !important;}
+  }
+
+  .wrap{max-width:1120px; margin:0 auto; padding:0 32px;}
+
+  /* ---- NAV ---- */
+  nav{
+    position:sticky; top:0; z-index:50;
+    background:rgba(0,0,0,0.88);
+    backdrop-filter: blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  nav .wrap{display:flex; align-items:center; justify-content:space-between; height:72px;}
+  .brand{display:flex; align-items:center; gap:10px; font-family:Calibri, sans-serif; font-weight:600; font-size:1.25rem; letter-spacing:0.01em;}
+  .brand .mark{width:22px; height:22px; flex-shrink:0;}
+  .navlinks{display:flex; gap:32px; align-items:center;}
+  .navlinks a{color:var(--parchment-dim); text-decoration:none; font-size:0.9rem; letter-spacing:0.02em; transition:color .2s;}
+  .navlinks a:hover, .navlinks a:focus-visible{color:var(--parchment);}
+  .navcta{
+    background:var(--brass); color:var(--ink); padding:10px 20px; border-radius:2px;
+    font-weight:600; font-size:0.85rem; text-decoration:none; letter-spacing:0.02em;
+    transition:background .2s;
+  }
+  .navcta:hover, .navcta:focus-visible{background:#dba94a;}
+
+  a:focus-visible, button:focus-visible{outline:2px solid var(--brass); outline-offset:3px;}
+
+  /* ---- HERO ---- */
+  header.hero{
+    position:relative;
+    padding:96px 0 80px;
+    border-bottom:1px solid var(--line);
+    background:
+      radial-gradient(ellipse 900px 500px at 85% -10%, rgba(201,150,60,0.10), transparent 60%);
+  }
+  .hero-grid{display:grid; grid-template-columns:1.15fr 0.85fr; gap:56px; align-items:center;}
+  .eyebrow{
+    font-family:Calibri, sans-serif; font-size:0.75rem; color:var(--brass);
+    letter-spacing:0.12em; text-transform:uppercase; margin-bottom:20px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow .dot{width:6px; height:6px; border-radius:50%; background:var(--brass); box-shadow:0 0 0 4px rgba(201,150,60,0.18);}
+  h1{
+    font-family:Calibri, sans-serif; font-weight:500; font-size:clamp(2.4rem, 4.6vw, 3.6rem);
+    line-height:1.08; letter-spacing:-0.01em; color:var(--parchment); max-width:15ch;
+  }
+  h1 em{font-style:italic; color:var(--brass); font-weight:400;}
+  .hero p.lede{
+    margin-top:22px; font-size:1.05rem; color:var(--parchment-dim); max-width:42ch; line-height:1.6;
+  }
+  .hero-actions{display:flex; gap:16px; margin-top:34px; flex-wrap:wrap;}
+  .btn-primary{
+    background:var(--brass); color:var(--ink); padding:14px 26px; border-radius:2px;
+    font-weight:600; font-size:0.95rem; text-decoration:none; letter-spacing:0.01em;
+    transition:background .2s, transform .2s; border:none; cursor:pointer;
+  }
+  .btn-primary:hover, .btn-primary:focus-visible{background:#dba94a; transform:translateY(-1px);}
+  .btn-secondary{
+    background:transparent; color:var(--parchment); padding:14px 24px; border-radius:2px;
+    font-weight:500; font-size:0.95rem; text-decoration:none; border:1px solid var(--line);
+    transition:border-color .2s, background .2s;
+  }
+  .btn-secondary:hover, .btn-secondary:focus-visible{border-color:var(--parchment-dim); background:rgba(237,230,214,0.04);}
+  .hero-note{margin-top:18px; font-family:Calibri, sans-serif; font-size:0.75rem; color:var(--steel);}
+
+  /* ---- SIGNATURE: compass rose ---- */
+  .dial-wrap{display:flex; align-items:center; justify-content:center; position:relative;}
+  .dial-card{
+    background:var(--ink-2); border:1px solid var(--line); border-radius:4px;
+    padding:28px; width:100%; max-width:340px;
+  }
+  .dial-card .readout-row{
+    display:flex; justify-content:space-between; font-family:Calibri, sans-serif;
+    font-size:0.7rem; color:var(--steel); letter-spacing:0.06em; text-transform:uppercase; margin-bottom:18px;
+  }
+  .dial-card .readout-row .status{color:var(--brass);}
+  svg.compass{display:block; width:100%; height:auto;}
+
+  /* slow rotating tick ring, like a rose turning to find north */
+  .rose-ring{transform-origin:150px 150px; animation:rose-spin 42s linear infinite;}
+  @keyframes rose-spin{ to{ transform:rotate(360deg); } }
+
+  /* radar-style sweep wedge */
+  .sweep{transform-origin:150px 150px; animation:sweep-spin 5s linear infinite;}
+  @keyframes sweep-spin{ to{ transform:rotate(360deg); } }
+
+  /* fixed brass needle, gentle settle rather than a wide sway */
+  .needle{transform-origin:150px 150px; animation:settle 7s ease-in-out infinite;}
+  @keyframes settle{
+    0%,100%{transform:rotate(-3deg);}
+    50%{transform:rotate(3deg);}
+  }
+
+  .pulse-ring{animation:pulse 3s ease-in-out infinite;}
+  @keyframes pulse{
+    0%,100%{opacity:0.2; r:96;}
+    50%{opacity:0.55; r:104;}
+  }
+
+  .dial-caption{
+    margin-top:16px; font-family:Calibri, sans-serif; font-size:0.72rem; color:var(--parchment-dim);
+    display:flex; justify-content:space-between; border-top:1px solid var(--line); padding-top:14px;
+  }
+  .compass-action{
+    width:100%; min-height:48px; margin-top:18px; padding:12px 16px;
+    color:var(--brass); background:rgba(201,150,60,.08);
+    border:1px solid rgba(201,150,60,.32); border-radius:8px;
+    font:600 .9rem Calibri, sans-serif; cursor:pointer;
+    transition:background .2s, border-color .2s, transform .2s;
+  }
+  .compass-action:hover, .compass-action:focus-visible{
+    background:rgba(201,150,60,.16); border-color:var(--brass);
+  }
+  .compass-action:active{transform:scale(.98);}
+  .dial-card.is-touched{animation:touch-glow .75s ease-out;}
+  @keyframes touch-glow{
+    45%{
+      border-color:var(--brass);
+      box-shadow:0 0 34px rgba(201,150,60,.3), 28px 34px 55px rgba(0,0,0,.72),
+        inset 1px 1px 0 rgba(255,255,255,.1);
+    }
+  }
+
+/* ---- NAV ---- */
+  nav{
+    position:sticky; top:0; z-index:50;
+    background:rgba(0,0,0,0.88);
+    backdrop-filter: blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  nav .wrap{display:flex; align-items:center; justify-content:space-between; height:72px;}
+  .brand{display:flex; align-items:center; gap:10px; font-family:Calibri, sans-serif; font-weight:600; font-size:1.25rem; letter-spacing:0.01em; color:var(--parchment); text-decoration:none;}
+  .brand .mark{width:22px; height:22px; flex-shrink:0;}
+  .navlinks{display:flex; gap:32px; align-items:center;}
+  .navlinks a{color:var(--parchment-dim); text-decoration:none; font-size:0.9rem; letter-spacing:0.02em; transition:color .2s;}
+  .navlinks a:hover, .navlinks a:focus-visible{color:var(--parchment);}
+  .navlinks a.active{color:var(--brass);}
+  .navcta{
+    background:var(--brass); color:var(--ink); padding:10px 20px; border-radius:2px;
+    font-weight:600; font-size:0.85rem; text-decoration:none; letter-spacing:0.02em;
+    transition:background .2s;
+  }
+  .navcta:hover, .navcta:focus-visible{background:#dba94a;}
+
+  a:focus-visible, button:focus-visible{outline:2px solid var(--brass); outline-offset:3px;}
+
+  /* ---- PAGE HERO ---- */
+  header.pagehero{
+    padding:80px 0 64px;
+    border-bottom:1px solid var(--line);
+    background: radial-gradient(ellipse 900px 500px at 15% -10%, rgba(201,150,60,0.10), transparent 60%);
+  }
+  .eyebrow{
+    font-family:Calibri, sans-serif; font-size:0.75rem; color:var(--brass);
+    letter-spacing:0.12em; text-transform:uppercase; margin-bottom:18px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow .dot{width:6px; height:6px; border-radius:50%; background:var(--brass); box-shadow:0 0 0 4px rgba(201,150,60,0.18);}
+  h1{
+    font-family:Calibri, sans-serif; font-weight:500; font-size:clamp(2.1rem, 4vw, 3.1rem);
+    line-height:1.12; letter-spacing:-0.01em; color:var(--parchment); max-width:20ch;
+  }
+  h1 em{font-style:italic; color:var(--brass); font-weight:400;}
+  .pagehero p.lede{
+    margin-top:20px; font-size:1.05rem; color:var(--parchment-dim); max-width:56ch; line-height:1.65;
+  }
+
+  /* ---- SECTION SHARED ---- */
+  section{padding:88px 0; border-bottom:1px solid var(--line);}
+  .section-label{
+    font-family:Calibri, sans-serif; font-size:0.72rem; color:var(--brass);
+    text-transform:uppercase; letter-spacing:0.12em; margin-bottom:14px;
+  }
+  .section-head{max-width:60ch; margin-bottom:56px;}
+  .section-head h2{
+    font-family:Calibri, sans-serif; font-weight:500; font-size:clamp(1.6rem, 2.6vw, 2.1rem);
+    color:var(--parchment); line-height:1.25;
+  }
+  .section-head p{margin-top:16px; color:var(--parchment-dim); font-size:1rem; line-height:1.65;}
+
+  /* ---- VOYAGE TIMELINE (the process, spelled out) ---- */
+  .voyage{position:relative; border-top:1px solid var(--line);}
+  .leg{
+    display:grid; grid-template-columns:160px 1fr; gap:36px;
+    padding:40px 0; border-bottom:1px solid var(--line);
+    position:relative;
+  }
+  .leg .marker{padding-top:4px;}
+  .leg .marker .num{
+    font-family:Calibri, sans-serif; font-size:0.8rem; color:var(--brass);
+    display:block; margin-bottom:6px;
+  }
+  .leg .marker .stage{
+    font-family:Calibri, sans-serif; font-size:0.7rem; color:var(--steel);
+    text-transform:uppercase; letter-spacing:0.08em;
+  }
+  .leg h3{
+    font-family:Calibri, sans-serif; font-weight:500; font-size:1.4rem; color:var(--parchment);
+    margin-bottom:10px;
+  }
+  .leg p{color:var(--parchment-dim); max-width:60ch; font-size:0.97rem; line-height:1.65;}
+  .leg .detail-list{margin-top:16px; display:flex; flex-direction:column; gap:8px;}
+  .leg .detail-list li{
+    list-style:none; font-size:0.9rem; color:var(--parchment-dim);
+    padding-left:18px; position:relative;
+  }
+  .leg .detail-list li::before{
+    content:"—"; position:absolute; left:0; color:var(--brass-dim);
+  }
+
+  
+  /* ---- SIDE-BY-SIDE: what changes ---- */
+  .compare{display:grid; grid-template-columns:1fr 1fr; gap:0; border:1px solid var(--line); border-radius:4px; overflow:hidden;}
+  .compare .col{padding:36px;}
+  .compare .col.before{background:var(--ink-2);}
+  .compare .col.after{background:rgba(201,150,60,0.05); border-left:1px solid var(--line);}
+  .compare .col-label{
+    font-family:Calibri, sans-serif; font-size:0.7rem; text-transform:uppercase;
+    letter-spacing:0.1em; margin-bottom:18px; color:var(--steel);
+  }
+  .compare .col.after .col-label{color:var(--brass);}
+  .compare ul{display:flex; flex-direction:column; gap:14px;}
+  .compare li{list-style:none; font-size:0.94rem; color:var(--parchment-dim); padding-left:20px; position:relative;}
+  .compare .col.before li::before{content:"×"; position:absolute; left:0; color:var(--coral);}
+  .compare .col.after li::before{content:"✓"; position:absolute; left:0; color:var(--brass);}
+
+  @media (max-width:700px){
+    .compare{grid-template-columns:1fr;}
+    .compare .col.after{border-left:none; border-top:1px solid var(--line);}
+  }
+
+  
+  /* ---- FAQ ---- */
+  .faq-item{border-bottom:1px solid var(--line); padding:26px 0;}
+  .faq-item h3{
+    font-family:Calibri, sans-serif; font-weight:500; font-size:1.1rem; color:var(--parchment); margin-bottom:8px;
+  }
+  .faq-item p{color:var(--parchment-dim); font-size:0.94rem; max-width:64ch; line-height:1.6;}
+
+  
+  /* ---- LOG (features as logbook entries) ---- */
+  .log-section{padding:96px 0; border-bottom:1px solid var(--line);}
+  .section-head{max-width:52ch; margin-bottom:56px;}
+  .section-label{
+    font-family:Calibri, sans-serif; font-size:0.72rem; color:var(--brass);
+    text-transform:uppercase; letter-spacing:0.12em; margin-bottom:14px;
+  }
+  .section-head h2{
+    font-family:Calibri, sans-serif; font-weight:500; font-size:clamp(1.7rem, 2.8vw, 2.2rem);
+    color:var(--parchment); line-height:1.2;
+  }
+
+  .logbook{border-top:1px solid var(--line);}
+  .entry{
+    display:grid; grid-template-columns:140px 1fr; gap:32px;
+    padding:32px 0; border-bottom:1px solid var(--line);
+  }
+  .entry .ts{
+    font-family:Calibri, sans-serif; font-size:0.8rem; color:var(--steel);
+    padding-top:4px;
+  }
+  .entry .ts .num{color:var(--brass); display:block; font-size:0.95rem; margin-bottom:4px;}
+  .entry h3{
+    font-family:Calibri, sans-serif; font-weight:500; font-size:1.3rem; color:var(--parchment);
+    margin-bottom:8px;
+  }
+  .entry p{color:var(--parchment-dim); max-width:56ch; font-size:0.96rem;}
+
+  /* ---- TRUST STRIP ---- */
+  .stats{padding:64px 0; border-bottom:1px solid var(--line);}
+  .stats-row{display:grid; grid-template-columns:repeat(4,1fr); gap:24px;}
+  .stat{border-left:1px solid var(--line); padding-left:20px;}
+  .stat .num{font-family:Calibri, sans-serif; font-size:2.1rem; color:var(--brass); font-weight:500;}
+  .stat .label{font-family:Calibri, sans-serif; font-size:0.72rem; color:var(--steel); text-transform:uppercase; letter-spacing:0.08em; margin-top:6px;}
+
+  /* ---- CTA ---- */
+  .cta-section{padding:100px 0; text-align:center;}
+  .cta-section .section-label{justify-content:center; display:flex;}
+  .cta-section h2{
+    font-family:Calibri, sans-serif; font-weight:500; font-size:clamp(1.8rem, 3.4vw, 2.6rem);
+    max-width:22ch; margin:0 auto 30px; line-height:1.2;
+  }
+  .cta-section .btn-primary{font-size:1rem; padding:16px 32px;}
+
+  /* ---- FOOTER ---- */
+  footer{border-top:1px solid var(--line); padding:40px 0;}
+  footer .wrap{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;}
+  footer .foot-brand{font-family:Calibri, sans-serif; font-size:0.78rem; color:var(--steel);}
+  footer .foot-links{display:flex; gap:24px;}
+  footer .foot-links a{color:var(--steel); text-decoration:none; font-size:0.82rem;}
+  footer .foot-links a:hover, footer .foot-links a:focus-visible{color:var(--parchment-dim);}
+
+  /* ---- CONTACT ---- */
+  .contact-section{padding:88px 0; border-bottom:1px solid var(--line);}
+  .contact-card{
+    border:1px solid var(--line); border-radius:4px; background:var(--ink-2);
+    padding:40px; display:grid; grid-template-columns:1.2fr 1fr; gap:40px; align-items:center;
+  }
+  .contact-card h2{
+    font-family:Calibri, sans-serif; font-weight:500; font-size:1.6rem; color:var(--parchment); margin-bottom:12px;
+  }
+  .contact-card p{color:var(--parchment-dim); font-size:0.96rem; max-width:44ch; line-height:1.6;}
+  .contact-links{display:flex; flex-direction:column; gap:18px;}
+  .contact-links a{
+    display:flex; align-items:center; gap:12px; color:var(--parchment); text-decoration:none;
+    font-family:Calibri, sans-serif; font-size:0.95rem; padding:14px 18px;
+    border:1px solid var(--line); border-radius:2px; transition:border-color .2s, background .2s;
+  }
+  .contact-links a:hover, .contact-links a:focus-visible{border-color:var(--brass); background:rgba(201,150,60,0.06);}
+  .contact-links a .ic{color:var(--brass); flex-shrink:0;}
+  @media (max-width:700px){
+    .contact-card{grid-template-columns:1fr;}
+  }
+
+  /* ---- RESPONSIVE ---- */
+  @media (max-width:860px){
+    .hero-grid{grid-template-columns:1fr; gap:48px;}
+    .dial-wrap{order:-1;}
+    .stats-row{grid-template-columns:repeat(2,1fr); row-gap:32px;}
+    .entry{grid-template-columns:1fr; gap:8px;}
+    .navlinks{display:none;}
+  }
+
+
+  /* ---- single-page process intro tweaks ---- */
+  #process .eyebrow{margin-top:8px;}
+  #process h1{margin-bottom:4px;}
+
+  /* ---- 3D theme ---- */
+  body{
+    perspective:1600px;
+    background:
+      radial-gradient(circle at 50% 12%, rgba(201,150,60,.09), transparent 28%),
+      radial-gradient(circle at 15% 75%, rgba(91,107,124,.10), transparent 30%),
+      var(--ink);
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:-1;
+    opacity:.22;
+    background-image:
+      linear-gradient(rgba(201,150,60,.10) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(201,150,60,.10) 1px, transparent 1px);
+    background-size:64px 64px;
+    mask-image:linear-gradient(to bottom, transparent 0, #000 22%, #000 72%, transparent 100%);
+  }
+  .hero{overflow:hidden;}
+  .hero::after{
+    content:"";
+    position:absolute;
+    width:680px;
+    height:680px;
+    right:-260px;
+    top:-420px;
+    border:1px solid rgba(201,150,60,.18);
+    border-radius:50%;
+    box-shadow:0 0 80px rgba(201,150,60,.08), inset 0 0 80px rgba(201,150,60,.05);
+    transform:rotateX(58deg) rotateZ(-18deg);
+  }
+  nav{
+    box-shadow:0 10px 34px rgba(0,0,0,.35);
+  }
+  .dial-wrap{
+    transform-style:preserve-3d;
+  }
+  .dial-card{
+    position:relative;
+    overflow:hidden;
+    border-radius:14px;
+    border-color:rgba(201,150,60,.25);
+    background:
+      linear-gradient(145deg, rgba(255,255,255,.045), transparent 42%),
+      linear-gradient(160deg, #151515, #080808);
+    box-shadow:
+      28px 34px 55px rgba(0,0,0,.72),
+      -12px -12px 30px rgba(201,150,60,.035),
+      inset 1px 1px 0 rgba(255,255,255,.08);
+    transform:rotateY(-7deg) rotateX(4deg) translateZ(38px);
+    transition:transform .16s ease-out, box-shadow .25s ease;
+  }
+  .dial-card::before{
+    content:"";
+    position:absolute;
+    inset:-40% 40% 55% -30%;
+    background:linear-gradient(115deg, transparent 20%, rgba(255,255,255,.11), transparent 70%);
+    transform:rotate(18deg);
+    pointer-events:none;
+  }
+  .dial-card:hover{
+    box-shadow:
+      38px 42px 70px rgba(0,0,0,.78),
+      -12px -12px 30px rgba(201,150,60,.055),
+      inset 1px 1px 0 rgba(255,255,255,.10);
+  }
+  svg.compass{filter:drop-shadow(0 12px 14px rgba(0,0,0,.75));}
+  .compare, .contact-card, .stats, .logbook, .voyage{
+    perspective:1000px;
+  }
+  .compare, .contact-card{
+    border-radius:12px;
+    box-shadow:20px 24px 44px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.025);
+  }
+  .compare .col.after{
+    background:
+      linear-gradient(145deg, rgba(201,150,60,.11), rgba(201,150,60,.025));
+  }
+  .entry{
+    position:relative;
+    transition:transform .22s ease, background .22s ease, box-shadow .22s ease;
+  }
+  .entry:hover{
+    transform:translateX(8px) translateZ(10px);
+    background:linear-gradient(90deg, rgba(201,150,60,.06), transparent 75%);
+  }
+  .stat{
+    position:relative;
+    border:1px solid rgba(237,230,214,.08);
+    border-left:3px solid rgba(201,150,60,.55);
+    border-radius:10px;
+    padding:20px;
+    background:linear-gradient(145deg, rgba(255,255,255,.035), rgba(255,255,255,.012));
+    box-shadow:12px 16px 28px rgba(0,0,0,.38), inset 1px 1px 0 rgba(255,255,255,.035);
+    transform:translateZ(0);
+    transition:transform .2s ease, border-color .2s ease;
+  }
+  .stat:hover{transform:translateY(-6px) rotateX(3deg); border-color:rgba(201,150,60,.28);}
+  .stat .num{text-shadow:0 5px 18px rgba(201,150,60,.18);}
+  .faq-item{
+    transition:transform .2s ease, padding-left .2s ease;
+  }
+  .faq-item:hover{transform:translateX(7px); padding-left:8px;}
+  .btn-primary, .navcta{
+    position:relative;
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:8px;
+    box-shadow:
+      0 8px 18px rgba(201,150,60,.18),
+      0 4px 0 #80622d,
+      inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .btn-primary:hover, .btn-primary:focus-visible,
+  .navcta:hover, .navcta:focus-visible{
+    transform:translateY(-3px);
+    box-shadow:
+      0 12px 24px rgba(201,150,60,.24),
+      0 6px 0 #80622d,
+      inset 0 1px 0 rgba(255,255,255,.38);
+  }
+  .btn-primary:active, .navcta:active{
+    transform:translateY(2px);
+    box-shadow:0 3px 8px rgba(201,150,60,.16), 0 1px 0 #80622d;
+  }
+  .btn-secondary{
+    border-radius:8px;
+    box-shadow:8px 9px 18px rgba(0,0,0,.32), inset 1px 1px 0 rgba(255,255,255,.04);
+  }
+  .contact-card{
+    background:
+      linear-gradient(145deg, rgba(255,255,255,.035), transparent 36%),
+      var(--ink-2);
+  }
+  .contact-links a{
+    border-radius:8px;
+    background:linear-gradient(145deg, rgba(255,255,255,.025), transparent);
+    box-shadow:7px 8px 16px rgba(0,0,0,.28), inset 1px 1px 0 rgba(255,255,255,.035);
+  }
+  @media (max-width:860px){
+    .dial-card{transform:rotateX(3deg) translateZ(20px);}
+  }
+</style>
+</head>
+<body id="top">
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <svg class="mark" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#C9963C" stroke-width="1.4"/><path d="M12 4 L13.6 10.4 L20 12 L13.6 13.6 L12 20 L10.4 13.6 L4 12 L10.4 10.4 Z" fill="#C9963C"/></svg>
+      Waypoint
+    </a>
+    <div class="navlinks">
+      <a href="#log">Log</a>
+      <a href="#process">Process</a>
+      <a href="#stats">Fleet</a>
+      <a href="#cta">Pricing</a>
+      <a href="#contact">Contact</a>
+    </div>
+    <a class="navcta" href="#cta">Start free</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> Incident response, charted</div>
+      <h1>Steady the ship during <em>every</em> incident.</h1>
+      <p class="lede">Waypoint turns a fire drill into a logged, calm sequence of decisions — so your team always knows the last known position, the current heading, and who's holding the wheel.</p>
+      <div class="hero-actions">
+        <a class="btn-primary" href="#cta">Start free — 14 days</a>
+        <a class="btn-secondary" href="#log">See how it charts an incident</a>
+      </div>
+      <div class="hero-note">No card required · Log entries sync in real time · SOC 2 Type II</div>
+    </div>
+
+    <div class="dial-wrap">
+      <div class="dial-card">
+        <div class="readout-row"><span>Heading</span><span class="status" aria-live="polite">All systems steady</span></div>
+        <svg class="compass" viewBox="0 0 300 300" role="img" aria-label="Compass rose showing systems steady, needle settled on true heading">
+          <defs>
+            <radialGradient id="sweepFade" cx="0%" cy="0%" r="100%">
+              <stop offset="0%" stop-color="#C9963C" stop-opacity="0.35"/>
+              <stop offset="100%" stop-color="#C9963C" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+
+          <circle cx="150" cy="150" r="126" fill="none" stroke="#5B6B7C" stroke-width="1" opacity="0.3"/>
+          <circle class="pulse-ring" cx="150" cy="150" r="100" fill="none" stroke="#C9963C" stroke-width="1"/>
+
+          <g class="rose-ring">
+            <line x1="150.0" y1="44.0" x2="150.0" y2="32.0" stroke="#B9B2A0" stroke-width="1.6" opacity="0.75"/>
+            <line x1="159.8" y1="38.4" x2="160.3" y2="32.4" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="169.4" y1="39.7" x2="170.5" y2="33.8" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="179.0" y1="41.8" x2="180.5" y2="36.0" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="188.3" y1="44.8" x2="190.4" y2="39.1" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="197.3" y1="48.5" x2="199.9" y2="43.1" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="203.0" y1="58.2" x2="209.0" y2="47.8" stroke="#B9B2A0" stroke-width="1.6" opacity="0.75"/>
+            <line x1="214.2" y1="58.3" x2="217.7" y2="53.3" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="222.0" y1="64.2" x2="225.8" y2="59.6" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="229.2" y1="70.8" x2="233.4" y2="66.6" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="235.8" y1="78.0" x2="240.4" y2="74.2" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="241.7" y1="85.8" x2="246.7" y2="82.3" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="241.8" y1="97.0" x2="252.2" y2="91.0" stroke="#B9B2A0" stroke-width="1.6" opacity="0.75"/>
+            <line x1="251.5" y1="102.7" x2="256.9" y2="100.1" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="255.2" y1="111.7" x2="260.9" y2="109.6" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="258.2" y1="121.0" x2="264.0" y2="119.5" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="260.3" y1="130.6" x2="266.2" y2="129.5" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="261.6" y1="140.2" x2="267.6" y2="139.7" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="256.0" y1="150.0" x2="268.0" y2="150.0" stroke="#B9B2A0" stroke-width="1.6" opacity="0.75"/>
+            <line x1="261.6" y1="159.8" x2="267.6" y2="160.3" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="260.3" y1="169.4" x2="266.2" y2="170.5" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="258.2" y1="179.0" x2="264.0" y2="180.5" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="255.2" y1="188.3" x2="260.9" y2="190.4" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="251.5" y1="197.3" x2="256.9" y2="199.9" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="241.8" y1="203.0" x2="252.2" y2="209.0" stroke="#B9B2A0" stroke-width="1.6" opacity="0.75"/>
+            <line x1="241.7" y1="214.2" x2="246.7" y2="217.7" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="235.8" y1="222.0" x2="240.4" y2="225.8" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="229.2" y1="229.2" x2="233.4" y2="233.4" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="222.0" y1="235.8" x2="225.8" y2="240.4" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="214.2" y1="241.7" x2="217.7" y2="246.7" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="203.0" y1="241.8" x2="209.0" y2="252.2" stroke="#B9B2A0" stroke-width="1.6" opacity="0.75"/>
+            <line x1="197.3" y1="251.5" x2="199.9" y2="256.9" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="188.3" y1="255.2" x2="190.4" y2="260.9" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="179.0" y1="258.2" x2="180.5" y2="264.0" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="169.4" y1="260.3" x2="170.5" y2="266.2" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="159.8" y1="261.6" x2="160.3" y2="267.6" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="150.0" y1="256.0" x2="150.0" y2="268.0" stroke="#B9B2A0" stroke-width="1.6" opacity="0.75"/>
+            <line x1="140.2" y1="261.6" x2="139.7" y2="267.6" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="130.6" y1="260.3" x2="129.5" y2="266.2" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="121.0" y1="258.2" x2="119.5" y2="264.0" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="111.7" y1="255.2" x2="109.6" y2="260.9" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="102.7" y1="251.5" x2="100.1" y2="256.9" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="97.0" y1="241.8" x2="91.0" y2="252.2" stroke="#B9B2A0" stroke-width="1.6" opacity="0.75"/>
+            <line x1="85.8" y1="241.7" x2="82.3" y2="246.7" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="78.0" y1="235.8" x2="74.2" y2="240.4" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="70.8" y1="229.2" x2="66.6" y2="233.4" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="64.2" y1="222.0" x2="59.6" y2="225.8" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="58.3" y1="214.2" x2="53.3" y2="217.7" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="58.2" y1="203.0" x2="47.8" y2="209.0" stroke="#B9B2A0" stroke-width="1.6" opacity="0.75"/>
+            <line x1="48.5" y1="197.3" x2="43.1" y2="199.9" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="44.8" y1="188.3" x2="39.1" y2="190.4" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="41.8" y1="179.0" x2="36.0" y2="180.5" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="39.7" y1="169.4" x2="33.8" y2="170.5" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="38.4" y1="159.8" x2="32.4" y2="160.3" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="44.0" y1="150.0" x2="32.0" y2="150.0" stroke="#B9B2A0" stroke-width="1.6" opacity="0.75"/>
+            <line x1="38.4" y1="140.2" x2="32.4" y2="139.7" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="39.7" y1="130.6" x2="33.8" y2="129.5" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="41.8" y1="121.0" x2="36.0" y2="119.5" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="44.8" y1="111.7" x2="39.1" y2="109.6" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="48.5" y1="102.7" x2="43.1" y2="100.1" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="58.2" y1="97.0" x2="47.8" y2="91.0" stroke="#B9B2A0" stroke-width="1.6" opacity="0.75"/>
+            <line x1="58.3" y1="85.8" x2="53.3" y2="82.3" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="64.2" y1="78.0" x2="59.6" y2="74.2" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="70.8" y1="70.8" x2="66.6" y2="66.6" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="78.0" y1="64.2" x2="74.2" y2="59.6" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="85.8" y1="58.3" x2="82.3" y2="53.3" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="97.0" y1="58.2" x2="91.0" y2="47.8" stroke="#B9B2A0" stroke-width="1.6" opacity="0.75"/>
+            <line x1="102.7" y1="48.5" x2="100.1" y2="43.1" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="111.7" y1="44.8" x2="109.6" y2="39.1" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="121.0" y1="41.8" x2="119.5" y2="36.0" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="130.6" y1="39.7" x2="129.5" y2="33.8" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <line x1="140.2" y1="38.4" x2="139.7" y2="32.4" stroke="#B9B2A0" stroke-width="0.8" opacity="0.35"/>
+            <text x="150" y="24" fill="#EDE6D6" font-family="Calibri, sans-serif" font-size="12" font-weight="500" text-anchor="middle">N</text>
+            <text x="150" y="284" fill="#B9B2A0" font-family="Calibri, sans-serif" font-size="11" text-anchor="middle">S</text>
+            <text x="18" y="154" fill="#B9B2A0" font-family="Calibri, sans-serif" font-size="11" text-anchor="middle">W</text>
+            <text x="282" y="154" fill="#B9B2A0" font-family="Calibri, sans-serif" font-size="11" text-anchor="middle">E</text>
+          </g>
+
+          <g class="sweep">
+            <path d="M150,150 L150,32 A118,118 0 0,1 220.4,58.2 Z" fill="url(#sweepFade)"/>
+          </g>
+
+          <circle cx="150" cy="150" r="70" fill="#10151F" stroke="#5B6B7C" stroke-width="1" opacity="0.9"/>
+
+          <g class="needle">
+            <line x1="150" y1="150" x2="150" y2="88" stroke="#C9963C" stroke-width="3" stroke-linecap="round"/>
+            <line x1="150" y1="150" x2="150" y2="182" stroke="#E85D4E" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
+          </g>
+          <circle cx="150" cy="150" r="5" fill="#EDE6D6"/>
+          <text x="150" y="168" fill="#5B6B7C" font-family="Calibri, sans-serif" font-size="8.5" letter-spacing="1" text-anchor="middle">000°</text>
+        </svg>
+        <div class="dial-caption">
+          <span>UPTIME 99.982%</span>
+          <span>MTTR 6m14s</span>
+        </div>
+        <button class="compass-action" type="button">Touch to steady the compass</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="log-section" id="log">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-label">The ship's log</div>
+      <h2>Every incident, logged the way a captain logs a voyage — not the way a dashboard logs an alert.</h2>
+    </div>
+
+    <div class="logbook">
+      <div class="entry">
+        <div class="ts"><span class="num">01</span>Detect</div>
+        <div>
+          <h3>First sighting, timestamped automatically</h3>
+          <p>The moment a signal crosses threshold, Waypoint opens a log entry — no one has to remember to start the clock. Every entry after this one anchors back to this first sighting.</p>
+        </div>
+      </div>
+      <div class="entry">
+        <div class="ts"><span class="num">02</span>Assign</div>
+        <div>
+          <h3>Name who's holding the wheel</h3>
+          <p>One person is on point at any moment, visible to the whole crew. Handoffs are logged with a timestamp and a note, so nothing is lost between shifts.</p>
+        </div>
+      </div>
+      <div class="entry">
+        <div class="ts"><span class="num">03</span>Chart</div>
+        <div>
+          <h3>Decisions recorded as they're made</h3>
+          <p>Hypotheses, dead ends, and fixes attempted all go in the log in plain language — building the record you'll actually want when you write the retro, instead of reconstructing it from memory.</p>
+        </div>
+      </div>
+      <div class="entry">
+        <div class="ts"><span class="num">04</span>Close</div>
+        <div>
+          <h3>A finished log becomes the retro</h3>
+          <p>When the incident closes, Waypoint turns the entries into a clean, chronological account — ready to share with the crew or the wider fleet, no rewriting required.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="process" style="padding:0;border-bottom:none;">
+<div class="wrap" style="padding-top:80px; padding-bottom:0;">
+  <div class="eyebrow"><span class="dot"></span> How Waypoint works</div>
+  <h1 style="font-size:clamp(2rem,3.6vw,2.8rem); max-width:22ch;">The process, laid out like the <em>voyage</em> it actually is.</h1>
+  <p class="lede" style="max-width:56ch;">Most incident tools give you an alert and a blank text channel. Waypoint gives every incident a fixed route — five legs, always in the same order — so nobody has to improvise the process while they're also fighting the fire.</p>
+</div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-label">The five legs of the voyage</div>
+      <h2>From first sighting to a finished log, here's exactly what happens and why each step exists.</h2>
+    </div>
+
+    <div class="voyage">
+      <div class="leg">
+        <div class="marker"><span class="num">Leg 01</span><span class="stage">0 – 2 min</span></div>
+        <div>
+          <h3>Detect — the first sighting is timestamped, not typed</h3>
+          <p>When a monitored signal crosses its threshold, Waypoint opens a log entry automatically, before any human has been paged. This matters because the "first sighting" timestamp is the anchor every later metric — time to assign, time to fix — is measured against, and it's the number teams most often get wrong when they try to reconstruct it after the fact.</p>
+          <ul class="detail-list">
+            <li>Pulls in the raw signal, the source, and the last known-good state</li>
+            <li>Opens a draft log entry immediately, before paging anyone</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="leg">
+        <div class="marker"><span class="num">Leg 02</span><span class="stage">2 – 5 min</span></div>
+        <div>
+          <h3>Muster — the right hands are called, not everyone</h3>
+          <p>Waypoint pages the on-call rotation tied to the affected service, not a general alarm to the whole crew. Whoever accepts becomes the named person holding the wheel, visible to everyone else watching the log, so there's never a moment where two people both assume someone else has it.</p>
+          <ul class="detail-list">
+            <li>Routes to the on-call owner for the specific affected service</li>
+            <li>Publishes who's on point to the shared log in real time</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="leg">
+        <div class="marker"><span class="num">Leg 03</span><span class="stage">5 min – resolution</span></div>
+        <div>
+          <h3>Chart — every decision gets a line in the log</h3>
+          <p>As the responder investigates, each hypothesis, dead end, and attempted fix is added to the log in plain language — not buried in a chat scrollback. This is the step most tools skip, and it's the one that turns a chaotic incident into a record someone can actually learn from later.</p>
+          <ul class="detail-list">
+            <li>One-line log entries, timestamped, searchable afterward</li>
+            <li>Handoffs between responders are logged with a note automatically</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="leg">
+        <div class="marker"><span class="num">Leg 04</span><span class="stage">At resolution</span></div>
+        <div>
+          <h3>Steady — the fix is confirmed before the log closes</h3>
+          <p>Waypoint waits for the monitored signal to hold steady for a set window before marking the incident resolved, rather than closing the moment someone declares "fixed." This catches the flapping incidents that look resolved and then immediately recur.</p>
+          <ul class="detail-list">
+            <li>Requires a stability window, not a single good reading</li>
+            <li>Reopens automatically, with the log intact, if the signal drops again</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="leg">
+        <div class="marker"><span class="num">Leg 05</span><span class="stage">After resolution</span></div>
+        <div>
+          <h3>Log — the record writes most of itself</h3>
+          <p>Every entry from detection to resolution is compiled into a clean, chronological account automatically. The responder fills in the "why," Waypoint has already handled the "what" and "when" — cutting the retro from an afternoon of archaeology down to a short review.</p>
+          <ul class="detail-list">
+            <li>Auto-generated timeline, ready to share with the wider team</li>
+            <li>Every past log is searchable when a similar incident happens again</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-label">Before and after</div>
+      <h2>What changes for a team once the process is fixed instead of improvised.</h2>
+    </div>
+
+    <div class="compare">
+      <div class="col before">
+        <div class="col-label">Without a fixed route</div>
+        <ul>
+          <li>Time-to-detect reconstructed from memory after the fact</li>
+          <li>Two responders both assume the other has ownership</li>
+          <li>Decisions live scattered across a chat scrollback</li>
+          <li>Incident marked "fixed" the moment it looks quiet</li>
+          <li>Retro written from scratch, days later, from memory</li>
+        </ul>
+      </div>
+      <div class="col after">
+        <div class="col-label">With Waypoint's voyage</div>
+        <ul>
+          <li>First sighting timestamped the instant the signal trips</li>
+          <li>One named person on point, visible to the whole crew</li>
+          <li>Every decision logged in place, in order, searchable later</li>
+          <li>Resolution confirmed only after a stability window holds</li>
+          <li>Retro drafted automatically the moment the log closes</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-label">Questions crews ask</div>
+      <h2>A few specifics about how the process actually runs.</h2>
+    </div>
+
+    <div class="faqs">
+      <div class="faq-item">
+        <h3>Does every incident go through all five legs?</h3>
+        <p>Yes — even a five-minute blip gets the same five legs, just compressed. Keeping the route fixed is what makes the resulting logs comparable to each other later.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Can we customize the stability window in Leg 04?</h3>
+        <p>Yes, per service. A flaky background job and a customer-facing API don't need the same bar for "actually fixed," so teams set their own window per monitored signal.</p>
+      </div>
+      <div class="faq-item">
+        <h3>What happens to the log if an incident reopens?</h3>
+        <p>The original log entry reopens rather than a new one being created, so the full history — first sighting through the false resolution — stays in one continuous record.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Who can read a closed log afterward?</h3>
+        <p>Anyone on the crew by default, and it's searchable, so the next responder who hits a similar signal can find how it was handled last time before they start from zero.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="stats" id="stats">
+  <div class="wrap">
+    <div class="stats-row">
+      <div class="stat"><div class="num">6m</div><div class="label">Avg. time to assign</div></div>
+      <div class="stat"><div class="num">40%</div><div class="label">Fewer duplicate pages</div></div>
+      <div class="stat"><div class="num">1,200+</div><div class="label">Crews on watch</div></div>
+      <div class="stat"><div class="num">99.98%</div><div class="label">Waypoint's own uptime</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-section" id="cta">
+  <div class="wrap">
+    <div class="section-label">Ready when you are</div>
+    <h2>Bring calm, charted process to your next incident.</h2>
+    <a class="btn-primary" href="#">Start your 14-day log — free</a>
+  </div>
+</section>
+
+<section class="contact-section" id="contact">
+  <div class="wrap">
+    <div class="contact-card">
+      <div>
+        <h2>Get in touch</h2>
+        <p>Questions, a demo request, or an issue to report — reach out directly and we'll get back to you.</p>
+      </div>
+      <div class="contact-links">
+        <a href="mailto:samarbagare@gmail.com">
+          <svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+          samarbagare@gmail.com
+        </a>
+        <a href="tel:+12015442026">
+          <svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.362 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.338 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          (201) 544-2026
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-brand">© 2026 Waypoint — steady the ship.</div>
+    <div class="foot-links">
+      <a href="mailto:samarbagare@gmail.com">Email</a>
+      <a href="tel:+12015442026">Call</a>
+      <a href="#">Security</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const dial = document.querySelector('.dial-card');
+  const dialWrap = document.querySelector('.dial-wrap');
+  const compassAction = document.querySelector('.compass-action');
+  const compassStatus = document.querySelector('.dial-card .status');
+
+  if (dial && compassAction && compassStatus) {
+    const encouragements = [
+      'You found your north.',
+      'Nice touch — you’re right on course.',
+      'Steady hands. All systems green.',
+      'Heading locked. You’ve got this.'
+    ];
+    let encouragementIndex = 0;
+
+    compassAction.addEventListener('click', () => {
+      compassStatus.textContent = encouragements[encouragementIndex];
+      encouragementIndex = (encouragementIndex + 1) % encouragements.length;
+      dial.classList.remove('is-touched');
+      window.requestAnimationFrame(() => dial.classList.add('is-touched'));
+
+      if (typeof navigator.vibrate === 'function') navigator.vibrate(12);
+    });
+  }
+
+  if (dial && dialWrap && window.matchMedia('(pointer: fine)').matches) {
+    dialWrap.addEventListener('pointermove', (event) => {
+      const rect = dialWrap.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width - 0.5;
+      const y = (event.clientY - rect.top) / rect.height - 0.5;
+      dial.style.transform = `rotateY(${x * 14 - 7}deg) rotateX(${y * -10 + 4}deg) translateZ(38px)`;
+    });
+
+    dialWrap.addEventListener('pointerleave', () => {
+      dial.style.transform = 'rotateY(-7deg) rotateX(4deg) translateZ(38px)';
+    });
+  }
+
+  document.querySelectorAll('.compare, .contact-card').forEach((card) => {
+    card.addEventListener('pointermove', (event) => {
+      if (!window.matchMedia('(pointer: fine)').matches) return;
+      const rect = card.getBoundingClientRect();
+      const x = ((event.clientX - rect.left) / rect.width - 0.5) * 4;
+      const y = ((event.clientY - rect.top) / rect.height - 0.5) * -4;
+      card.style.transform = `rotateY(${x}deg) rotateX(${y}deg) translateZ(6px)`;
+    });
+    card.addEventListener('pointerleave', () => {
+      card.style.transform = '';
+    });
+  });
+</script>
+
+</body>
+</html>
